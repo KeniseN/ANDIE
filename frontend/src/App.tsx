@@ -9,6 +9,8 @@ import {
   ConditionMode,
 } from "./types";
 import "./App.css";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const INITIAL_AFFECT: AgentAffectState = {
   emotion: "neutral",
@@ -259,7 +261,15 @@ export default function App() {
             {messages.map((msg) => (
               <div key={msg.id} className={`bubble-row ${msg.role}`}>
                 <div className="bubble">
-                  <p>{msg.text}</p>
+                  {msg.role === "assistant" ? (
+                    <div className="markdown-body">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {msg.text}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p>{msg.text}</p>
+                  )}
                   <span className="timestamp">{msg.timestamp}</span>
                 </div>
               </div>
