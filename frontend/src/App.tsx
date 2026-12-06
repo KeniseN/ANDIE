@@ -2,6 +2,7 @@
 import React, { useRef, useState } from "react";
 import { resetBackendSession, sendChatTurn } from "./api";
 import { CompanionAvatar } from "./components/CompanionAvatar";
+import type { CSSProperties } from "react";
 import {
   AgentAffectState,
   ChatMessage,
@@ -121,8 +122,14 @@ export default function App() {
     .reverse()
     .find((m) => m.role === "assistant" && m.affect);
 
+  const currentEmotion = currentAffect?.emotion ?? "neutral";
+  const currentValence = currentAffect?.mood_valence ?? 0;
+
   return (
-    <div className="desktop-shell">
+    <div
+      className="desktop-shell"
+      style={getShellGradientStyle(condition, currentEmotion, currentValence)}
+    >
       <header className="top-bar">
         <div>
           <h1> ANDIE </h1>
@@ -162,6 +169,19 @@ export default function App() {
 
           <button type="button" className="ghost-btn" onClick={handleResetSession}>
             New Session
+          </button>
+          <button
+            type="button"
+            className="ghost-btn"
+            onClick={() => {
+              window.open(
+                buildSurveyUrl(sessionId, condition),
+                "_blank",
+                "noopener,noreferrer"
+              );
+            }}
+          >
+            Open Post-Session Survey
           </button>
         </div>
       </header>
@@ -268,4 +288,64 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+const FORM_BASE_URL =
+  "https://docs.google.com/forms/d/e/1FAIpQLSfY6816T1YWK_FaesYc54ErivwmRSSQKNYZ5zyObLVRXss-dg/viewform";
+const ENTRY_SESSION_ID = "entry.126560351";
+const ENTRY_CONDITION_CODE = "entry.1684518091";
+
+function buildSurveyUrl(sessionId: string, condition: ConditionMode): string {
+  const blindedCode = condition === "controlled" ? "Version A" : "Version B";
+  const params = new URLSearchParams({
+    usp: "pp_url",
+    [ENTRY_SESSION_ID]: sessionId,
+    [ENTRY_CONDITION_CODE]: blindedCode,
+  });
+  return `${FORM_BASE_URL}?${params.toString()}`;
+}
+
+type MoodPalette = { start: string; mid: string; end: string };
+
+const EMOTION_PALETTES: Record<string, MoodPalette> = {
+  neutral:    { start: "#e0e7ff", mid: "#f8fafc", end: "#e0f2fe" }, // Soft indigo -> sky
+  curious:    { start: "#ede9fe", mid: "#f8fafc", end: "#e0f2fe" }, // Lavender -> sky
+  engaged:    { start: "#e0e7ff", mid: "#f5f3ff", end: "#dbeafe" }, // Periwinkle -> blue
+  encouraged: { start: "#dcfce7", mid: "#f0fdf4", end: "#e0f2fe" }, // Mint green -> sky
+  happy:      { start: "#fef9c3", mid: "#fefce8", end: "#dcfce7" }, // Soft yellow -> mint
+  relieved:   { start: "#d1fae5", mid: "#f8fafc", end: "#dbeafe" }, // Sage -> soft blue
+  frustrated: { start: "#fee2e2", mid: "#fef2f2", end: "#e2e8f0" }, // Soft rose -> slate
+  anxious:    { start: "#fef3c7", mid: "#fffbeb", end: "#e0e7ff" }, // Warm amber -> indigo
+  concerned:  { start: "#ffedd5", mid: "#fff7ed", end: "#e2e8f0" }, // Soft peach -> slate
+  sad:        { start: "#dbeafe", mid: "#f1f5f9", end: "#cbd5e1" }, // Cool blue -> slate
+  tired:      { start: "#e2e8f0", mid: "#f8fafc", end: "#cbd5e1" }, // Muted cool gray
+};
+
+function getShellGradientStyle(
+  condition: ConditionMode,
+  emotion: string | undefined,
+  moodValence: number | undefined
+): CSSProperties {
+  // Keep controlled baseline neutral so visual mood shifts stay specific to appraisal mode
+  if (condition !== "appraisal") {
+    return {
+      "--grad-start": "#e0e7ff",
+      "--grad-mid": "#f8fafc",
+      "--grad-end": "#e0f2fe",
+    } as CSSProperties;
+  }
+
+  const key = (emotion || "neutral").toLowerCase();
+  const base = EMOTION_PALETTES[key] ?? EMOTION_PALETTES.neutral;
+  const valence = typeof moodValence === "number" ? moodValence : 0;
+
+  // Subtle valence shift: negative valence leans slightly cooler/slate, positive leans slightly brighter
+  const endTint =
+    valence < -0.25 ? "#cbd5e1" : valence > 0.25 ? "#bae6fd" : base.end;
+
+  return {
+    "--grad-start": base.start,
+    "--grad-mid": base.mid,
+    "--grad-end": endTint,
+  } as CSSProperties;
 }
