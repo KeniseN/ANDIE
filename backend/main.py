@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -38,7 +38,13 @@ app = FastAPI(title="Reasons 2 Believe API")
 # Allow local React dev servers (Vite / CRA)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -84,11 +90,16 @@ def chat_turn(req: TurnRequest) -> TurnResponse:
         )
 
     ctx.history.append({"role": "user", "content": req.user_message})
-    reply = llm.generate_reply(
-        condition=req.condition,
-        chat_history=ctx.history,
-        affect_state=next_state,
-    )
+    try:
+        reply = llm.generate_reply(
+            condition=req.condition,
+            chat_history=ctx.history,
+            affect_state=next_state,
+        )
+    except Exception as exc:
+        ctx.history.pop()
+        raise HTTPException(status_code=502, detail=f"Groq LLM error: {exc}") from exc
+    ctx.history.append({"role": "assistant", "content": reply})
     ctx.history.append({"role": "assistant", "content": reply})
 
     ctx.turn_index += 1

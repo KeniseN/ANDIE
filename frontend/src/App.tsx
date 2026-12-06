@@ -125,7 +125,7 @@ export default function App() {
     <div className="desktop-shell">
       <header className="top-bar">
         <div>
-          <h1>Reasons 2 Believe</h1>
+          <h1> ANDIE </h1>
           <span className="subtitle">Appraisal-Driven Desktop Companion</span>
         </div>
 

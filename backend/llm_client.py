@@ -8,11 +8,10 @@ BASE_PERSONA = (
     "ideas and tasks. Keep responses concise, natural, and helpful."
 )
 
-
 class GroqCompanionClient:
-    def __init__(self, model: str = "llama-3.3-70b-versatile") -> None:
+    def __init__(self, model: str | None = None) -> None:
         self.client = Groq(api_key=os.environ["GROQ_API_KEY"])
-        self.model = model
+        self.model = model or os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
     def generate_reply(
         self,
