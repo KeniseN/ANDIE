@@ -1,6 +1,6 @@
-# Reasons 2 Believe — Appraisal-Driven Desktop Companion (ANDIE)
+# Appraisal-Driven Desktop Companion (ANDIE)
 
-An affective computing research prototype and experimental testbed comparing an **appraisal-driven LLM companion** (`appraisal`) against a **surface-reactive controlled baseline** (`controlled`). Built for CS 6130 (Affective Computing) by Team Resonance.
+An affective computing research prototype and experimental testbed comparing an **appraisal-driven LLM companion** (`appraisal`) against a **surface-reactive controlled baseline** (`controlled`). Built for CS 6130 (Affective Computing).
 
 ## Overview
 
